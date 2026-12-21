@@ -526,6 +526,16 @@ export class GameFlow {
     }
   }
 
+  /** The main menu's PLAY button: enter the solo game from the title (same guards as any key). */
+  startGameFromTitle() {
+    const g = this.game;
+    if (g.state !== 'title') return false;
+    if (g.hud?.newsUi?.on || g.hud?.accountUi?.on || g.hud?.lobbyUi?.on || g.hud?.lobbyUi?.chatOpen) return false;
+    this._unlockAudio();
+    this._startGame();
+    return true;
+  }
+
   _explore(rdt) {
     const g = this.game;
     const p = g.player;

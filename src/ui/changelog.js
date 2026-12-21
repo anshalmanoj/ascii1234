@@ -18,6 +18,15 @@ export const RELEASES = [
     summary: 'Everything since 0.4.0. It reaches the site as each piece lands.',
     entries: [
       {
+        date: '2026-12-22',
+        title: 'Modern main menu and game UI overhaul',
+        notes: [
+          'The title screen is rebuilt as a modern main menu: a large AVADRA wordmark beside numbered PLAY and MULTIPLAYER cards, a realm picker, account and WHAT\'S NEW pills, and a tidy controls footer.',
+          'The pause menu, controls remap, WHAT\'S NEW, account, multiplayer lobby, victory record, prompts and HUD framing now share one glass-and-ember look with crisp display type, rounded panels and smooth hover motion.',
+          'The in-world ASCII art, glyph health and posture meters, combat callouts and tells are unchanged, so the fight reads exactly as before.',
+        ],
+      },
+      {
         date: '2026-12-19',
         title: 'Free-cast wand spellcasting, the owl companion and the horse overhaul',
         notes: [

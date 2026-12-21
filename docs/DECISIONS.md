@@ -4187,3 +4187,18 @@ there, not in `anim.js`.
   build, while Wizard/Witch tests opt into `heroLook: 'wizard'`. Sword tests on the previous
   default wizard no longer apply. New glyphs stay inside the existing atlas characters. No
   TTS/voice code is added.
+
+## ADR-142 — Modern glass-and-ember UI skin over the ASCII game (2026-12-22)
+
+- **Context.** The title screen and menu panels were built as a minimal mono overlay. The owner
+  asked for a modern, professional game menu and UI in line with other online games.
+- **Decision.** All shell UI (title/main menu, pause, remap, WHAT'S NEW, account, multiplayer lobby,
+  victory record, prompts, log and HUD framing) uses a single visual system: dark glass panels with
+  subtle borders and shadows, ember / cyan / gold accents, angular accent lines, Oxanium display
+  type with Rajdhani UI text, and short hover transitions. The title screen is a two-column layout
+  (brand wordmark left, menu cards and realm picker right) that collapses to one column on narrow
+  screens. Gameplay meters stay glyph rows (`ui/glyphBar.js`) in the mono font so the HUD contract
+  and ASCII design language are preserved; in-world art, tells and callouts are untouched.
+- **Consequences.** Visual changes live in `ui/hudStyle.js` (injected) plus the font links and root
+  palette in `index.html` / `src/style.css`; `screens.js` owns the new menu DOM and the flow exposes
+  `startGameFromTitle()`. Tests that assert existing `ab-*` classes and glyph text keep passing.

@@ -5,8 +5,8 @@ import { button, controlsGrid, el, fillKeyText, tellLegend, touchGrid } from './
 
 // Full-screen / panel UI: title, pause menu, help panel, victory record.
 
-// "AVADRA" in a block/box-drawing figlet face. The <pre> uses a font stack that has the box glyphs
-// itself (JetBrains Mono from Google Fonts is subset without them, which would misalign columns).
+// "AVADRA" in a block/box-drawing figlet face. Kept as a decorative source for the title shimmer
+// (the modern wordmark is styled in CSS; this block stays in the DOM for tests and the old look).
 const LOGO = [
   ' █████╗ ' + '██╗   ██╗' + ' █████╗ ' + '██████╗ ' + '██████╗ ' + ' █████╗ ',
   '██╔══██╗' + '██║   ██║' + '██╔══██╗' + '██╔══██╗' + '██╔══██╗' + '██╔══██╗',
@@ -53,17 +53,46 @@ export class TitleScreen {
   /** stage (optional): { levels: [{ id, name }], current: id, pick(id) } — the stage picker (each
    *  level is its own page load: picking one reloads the game into it, levels/index.js).
    *  news (optional): the WHAT'S NEW panel (ui/changelogPanel.js): a button under the picker opens
-   *  it and carries its unread badge. */
-  constructor(parent, visible, stage = null, news = null, onMultiplayer = null, account = null) {
+   *  it and carries its unread badge.
+   *  onPlay (optional): the main menu's PLAY action (starts the solo game from the title). */
+  constructor(parent, visible, stage = null, news = null, onMultiplayer = null, account = null, onPlay = null) {
     this.root = el('div', 'ab-title', null, parent);
+    el('div', 'ab-title-scrim', null, this.root);
     const inner = el('div', 'ab-title-inner', null, this.root);
-    inner.style.cssText = 'display:flex;flex-direction:column;align-items:center';
-    this.logo = el('pre', 'ab-logo', LOGO.join('\n'), inner);
-    el('div', 'ab-title-rule', '◆', inner);
-    el('div', 'ab-title-sub', 'an ASCII action RPG', inner);
+
+    // ---- brand block (left column of the modern main menu)
+    const brand = el('div', 'ab-brand', null, inner);
+    const kicker = el('div', 'ab-kicker', null, brand);
+    el('span', 'ab-kicker-dot', '◆', kicker);
+    el('span', '', 'AN ASCII ACTION RPG', kicker);
+    el('div', 'ab-wordmark', 'AVADRA', brand);
+    this.logo = el('pre', 'ab-logo', LOGO.join('\n'), brand);
+    el('div', 'ab-title-rule', '◆', brand);
+    el('div', 'ab-title-sub', 'ECHOES OF THE EMBER WYRM', brand);
+
+    // ---- primary navigation
+    const menu = el('nav', 'ab-menu', null, inner);
+    const menuBtn = (cls, idx, label, desc, onClick) => {
+      const b = button(menu, `ab-menu-btn ${cls}`.trim(), onClick);
+      el('span', 'idx', idx, b);
+      const t = el('span', 'txt', null, b);
+      el('span', 'label', label, t);
+      if (desc) el('span', 'desc', desc, t);
+      el('span', 'arrow', '›', b);
+      return b;
+    };
+    this.playButton = menuBtn('primary', '01', 'PLAY', 'Begin the pilgrimage', () => onPlay?.());
+    this.mpButton = null;
+    if (typeof onMultiplayer === 'function') {
+      this.mpButton = menuBtn('ab-mp-entry-btn', '02', 'MULTIPLAYER', 'Public realms · PvP · co-op', () => onMultiplayer());
+    }
+
+    // ---- realm picker (stage buttons)
     this.stageButtons = []; // the stage picker's buttons, for the gamepad's focus (ui/gamepad.js)
     if (stage?.levels?.length > 1) {
-      const row = el('div', 'ab-stage', null, inner);
+      const wrap = el('div', 'ab-realms', null, inner);
+      el('span', 'ab-realms-label', 'SELECT REALM', wrap);
+      const row = el('div', 'ab-stage', null, wrap);
       for (const L of stage.levels) {
         const b = button(row, L.id === stage.current ? 'on' : '', () => {
           if (L.id !== stage.current) stage.pick?.(L.id);
@@ -73,13 +102,7 @@ export class TitleScreen {
         this.stageButtons.push(b);
       }
     }
-    this.mpButton = null;
-    if (typeof onMultiplayer === 'function') {
-      const mpRow = el('div', 'ab-stage ab-mp-entry', null, inner);
-      const b = button(mpRow, 'ab-mp-entry-btn', () => onMultiplayer());
-      b.textContent = 'MULTIPLAYER';
-      this.mpButton = b;
-    }
+
     // ACCOUNT: top-left corner chip mirroring WHAT'S NEW on the top-right; never starts the game
     this.accountButton = null;
     if (account) {
@@ -111,19 +134,25 @@ export class TitleScreen {
       news.onChange(sync);
       sync();
     }
-    el('div', 'ab-press kb-only', 'PRESS ANY KEY', inner);
+
+    // ---- call to action
+    el('div', 'ab-press kb-only', 'PRESS ANY KEY TO BEGIN', inner);
     el('div', 'ab-press tp-only', 'TAP TO BEGIN', inner);
     el('div', 'ab-press pad-only', 'PRESS ANY BUTTON', inner);
+
+    // ---- footer bar: controls legend + version
+    const foot = el('div', 'ab-title-foot', null, this.root);
     // keyboard and pad share one list (the chips follow the device); hidden on touch
-    const ctrl = el('div', 'ab-title-ctrl ab-nontouch', null, inner);
+    const ctrl = el('div', 'ab-title-ctrl ab-nontouch', null, foot);
     for (const item of TITLE_KEYS) fillKeyText(el('span', 'item', null, ctrl), item);
     for (const item of TITLE_KB_ONLY) fillKeyText(el('span', 'item kb-only', null, ctrl), item);
-    const tctrl = el('div', 'ab-title-ctrl tp-only', null, inner);
+    const tctrl = el('div', 'ab-title-ctrl tp-only', null, foot);
     for (const item of TITLE_TOUCH) fillKeyText(el('span', 'item', null, tctrl), item);
-    tellLegend(inner).classList.add('title');
+    tellLegend(foot).classList.add('title');
     el('div', 'ab-credit', `prototype v${GAME_VERSION}`, this.root);
 
-    // shimmer: a sweeping column of '▓' plus a few random '▒' over the solid blocks
+    // shimmer: a sweeping column of '▓' plus a few random '▒' over the solid blocks (the hidden
+    // decorative block logo still updates; the visible wordmark is pure CSS)
     this.chars = [...LOGO.join('\n')];
     this.blocks = [];
     let col = 0;
@@ -189,43 +218,47 @@ export class PauseMenu {
     this.game = game;
     this.root = el('div', 'ab-pause', null, parent);
     const panel = el('div', 'ab-pause-panel ab-panel', null, this.root);
-    el('div', 'ab-pause-title', 'PAUSED', panel);
-    const resume = button(panel, 'primary', () => game.flow?.resume?.());
+    const head = el('div', 'ab-pause-head', null, panel);
+    el('div', 'ab-pause-kicker', 'SYSTEM MENU', head);
+    el('div', 'ab-pause-title', 'PAUSED', head);
+    el('div', 'ab-pause-sub', 'The hollow holds its breath.', head);
+    const list = el('div', 'ab-pause-list', null, panel);
+    const resume = button(list, 'primary', () => game.flow?.resume?.());
     el('span', '', 'RESUME', resume);
     fillKeyText(el('span', 'v', null, resume), '[@pause]');
-    this.btnQuality = button(panel, '', () => game.flow?.cycleQuality?.());
+    this.btnQuality = button(list, '', () => game.flow?.cycleQuality?.());
     fillKeyText(el('span', '', null, this.btnQuality), 'QUALITY [F2]');
     this.qualityVal = el('span', 'v', '', this.btnQuality);
-    this.btnMute = button(panel, '', () => game.flow?.toggleMute?.());
+    this.btnMute = button(list, '', () => game.flow?.toggleMute?.());
     fillKeyText(el('span', '', null, this.btnMute), 'SOUND [@mute]', 'kb');
     this.muteVal = el('span', 'v', '', this.btnMute);
     // remap keys, mouse buttons and pad buttons (ui/remap.js; the HUD builds the panel)
-    this.btnControls = button(panel, 'ab-nontouch', () => game.hud?.remapUi?.open?.()); // no keys on a phone (unless a pad is in use)
+    this.btnControls = button(list, 'ab-nontouch', () => game.hud?.remapUi?.open?.()); // no keys on a phone (unless a pad is in use)
     el('span', '', 'CONTROLS', this.btnControls);
     el('span', 'v', 'REMAP ›', this.btnControls);
     // touch devices: fullscreen (hides the browser bars; Android also locks landscape), if supported
     const doc = globalThis.document;
     if (doc?.fullscreenEnabled && typeof doc.documentElement?.requestFullscreen === 'function') {
-      this.btnFull = button(panel, 'tp-only', () => toggleFullscreen());
+      this.btnFull = button(list, 'tp-only', () => toggleFullscreen());
       el('span', '', 'FULLSCREEN', this.btnFull);
       this.fullVal = el('span', 'v', '', this.btnFull);
     }
     // touch: where the right-thumb cluster sits and how large it is (ui/touch.js cyclePad; the
     // controls show through the pause screen while these are stepped)
-    this.btnPadPos = button(panel, 'tp-only', () => game.touch?.cyclePad?.('pos'));
+    this.btnPadPos = button(list, 'tp-only', () => game.touch?.cyclePad?.('pos'));
     el('span', '', 'PAD POSITION', this.btnPadPos);
     this.padPosVal = el('span', 'v', '', this.btnPadPos);
-    this.btnPadSize = button(panel, 'tp-only', () => game.touch?.cyclePad?.('size'));
+    this.btnPadSize = button(list, 'tp-only', () => game.touch?.cyclePad?.('size'));
     el('span', '', 'PAD SIZE', this.btnPadSize);
     this.padSizeVal = el('span', 'v', '', this.btnPadSize);
     // ACCOUNT / USERNAME (ui/accountPanel.js)
-    this.btnAccount = button(panel, '', () => game.hud?.accountUi?.open?.());
+    this.btnAccount = button(list, '', () => game.hud?.accountUi?.open?.());
     el('span', '', 'ACCOUNT', this.btnAccount);
     this.accountVal = el('span', 'v', '', this.btnAccount);
     // WHAT'S NEW (ui/changelogPanel.js): every version and what changed; the value counts the unread
     this.btnNews = null;
     if (news) {
-      this.btnNews = button(panel, '', () => news.open());
+      this.btnNews = button(list, '', () => news.open());
       el('span', '', "WHAT'S NEW", this.btnNews);
       this.newsVal = el('span', 'v', '›', this.btnNews);
       const sync = () => {
@@ -237,17 +270,18 @@ export class PauseMenu {
       sync();
     }
     // back to the title screen (the fight is lost): a second press within QUIT_CONFIRM s confirms
-    this.btnQuit = button(panel, '', () => this._quit());
+    this.btnQuit = button(list, 'ab-pause-quit', () => this._quit());
     el('span', '', 'QUIT TO TITLE', this.btnQuit);
     this.quitVal = el('span', 'v', '›', this.btnQuit);
     this.quitArmed = 0;
     // the buttons in order, for the gamepad's menu focus (ui/gamepad.js)
     this.buttons = [resume, this.btnQuality, this.btnMute, this.btnControls, this.btnFull, this.btnPadPos, this.btnPadSize, this.btnAccount, this.btnNews, this.btnQuit].filter(Boolean);
     el('div', 'ab-sep', null, panel);
-    controlsGrid(panel, 'kb').classList.add('kb-only');
-    touchGrid(panel).classList.add('tp-only');
-    controlsGrid(panel, 'pad').classList.add('pad-only');
-    tellLegend(panel);
+    const ctrlWrap = el('div', 'ab-pause-controls', null, panel);
+    controlsGrid(ctrlWrap, 'kb').classList.add('kb-only');
+    touchGrid(ctrlWrap).classList.add('tp-only');
+    controlsGrid(ctrlWrap, 'pad').classList.add('pad-only');
+    tellLegend(ctrlWrap);
     this.on = false;
     this._q = null;
     this._m = null;

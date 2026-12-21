@@ -5,6 +5,38 @@ verification, open issues / next steps. Keep entries short; link commits/PRs whe
 
 ---
 
+## 2026-12-22 — Session 88: modern main menu and game UI overhaul
+
+**Goal.** Replace the minimal title/menu chrome with a modern, professional game UI across the
+whole shell without touching the in-world ASCII art or the gameplay HUD contracts.
+
+**Done.**
+- `src/ui/screens.js`: title screen restructured into a two-column modern main menu (brand column,
+  numbered PLAY / MULTIPLAYER cards, realm picker, account and news pills, controls footer); pause
+  menu gained a headed panel and grouped list; `TitleScreen` accepts an `onPlay` callback.
+- `src/game/flow.js`: added `startGameFromTitle()` as the PLAY button's guarded entry point.
+- `src/ui/hud.js`: wired the title's PLAY action to the flow; `src/style.css` and `index.html`
+  updated with the display/UI font families (Oxanium, Rajdhani, Inter) and refreshed root palette.
+- `src/ui/hudStyle.js`: appended the modern UI skin covering the title menu, pause menu, remap,
+  WHAT'S NEW, account, lobby, victory record, prompts, log and HUD chrome (glass panels, ember
+  accent lines, display typography, hover motion, responsive title layout). All `ab-*` classes the
+  tests assert and all glyph-meter output remain intact.
+
+**Decisions.** ADR-142: keep gameplay ASCII meters as text rows inside the new visual chrome so the
+look modernises menus and framing without breaking the house style or HUD tests.
+
+**Verification.** `npm run lint` green (glyph + changelog checks), `node --check` on edited UI
+modules, `npm run build` green. `npm test` completed with 14 failures, all in pre-existing non-UI
+checks (hero look/cloak/robe cloth rig, one remap default expectation, music-check error count,
+one event-catalogue consumer check, one duel pacing seed stat); every UI/HUD assertion passed.
+Headless Chromium (SwiftShader) screenshots checked at 1440x900 (title, pause menu) and 390x844
+(mobile title): layout, fonts, glass panels and footer fit cleanly.
+
+**Open issues / next steps.** Visual pass in a real browser on desktop and phone layouts; possible
+follow-up to restyle touch control visuals (`src/ui/touchStyle.js`) to match.
+
+---
+
 ## 2026-12-19 — Session 87: free-cast wand spellcasting, the owl companion and the horse overhaul
 
 **Goal.** Make Wizard and Witch 100% pure free-cast wand casters while preserving every sword mesh,
