@@ -1,9 +1,14 @@
 :root {
-  --ink: #cfd6e6;
-  --ink-dim: #7d879c;
-  --bg: #04060a;
-  --ember: #ff8a3d;
-  --blood: #b3261e;
+  --ink: #eef2fb;
+  --ink-dim: #94a0b8;
+  --bg: #05070c;
+  --ember: #ff7d33;
+  --ember-2: #ffb066;
+  --blood: #c8322a;
+  --cyan: #5fe3f2;
+  --gold: #f2cf7a;
+  --ui: 'Rajdhani', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Oxanium', 'Rajdhani', 'Trebuchet MS', sans-serif;
   --mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
   --serif: 'Cinzel', 'Trajan Pro', Georgia, serif;
 }
@@ -23,9 +28,16 @@ body {
   text-size-adjust: 100%;
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--mono);
+  font-family: var(--ui);
   user-select: none;
   -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: rgba(255, 125, 51, 0.35);
+  color: #fff;
 }
 
 #game {

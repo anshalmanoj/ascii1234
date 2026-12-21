@@ -76,7 +76,7 @@ export class Hud {
       getClass: () => game.mp?.charClass || game.heroLook || 'wizard',
       onChange: (fn) => game.mp?.onProfileChange?.(fn),
     };
-    this.titleUi = new TitleScreen(this.root, (game.state || 'title') === 'title', stage, this.newsUi, () => this.lobbyUi.openLobby('create'), account);
+    this.titleUi = new TitleScreen(this.root, (game.state || 'title') === 'title', stage, this.newsUi, () => this.lobbyUi.openLobby('create'), account, () => game.flow?.startGameFromTitle?.());
     this.pauseUi = new PauseMenu(game, this.root, this.newsUi);
     this.remapUi = new RemapPanel(game, this.root);
     this.feed = new CombatFeed(game, this);
