@@ -1,0 +1,27 @@
+{
+  "name": "avadra-ascii-soulslike",
+  "version": "0.4.0",
+  "description": "ASCII soulslike demo: a wyvern boss fight in a moonlit forest",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs --dist",
+    "hero-parts": "node scripts/blender/build-hero-parts.mjs",
+    "test": "node tests/run.mjs .",
+    "lint": "node tests/glyphcheck.mjs . && node tests/changelogcheck.mjs ."
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ishatxt/ascii.git"
+  },
+  "homepage": "https://ishatxt.github.io/ascii"
+}
