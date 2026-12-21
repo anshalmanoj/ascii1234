@@ -7,7 +7,7 @@ import { markCaster } from '../render/pipeline.js';
 import { batchRigid } from '../render/rigidBatch.js';
 import { createSurfaceGlyphMaterial } from '../render/materials.js';
 import { ellipsoidGeometry, limbGeometry } from '../render/glyphGeometry.js';
-import { buildHero, installLean, tintHero, PLAYER_SCALE } from '../entities/player/model.js';
+import { buildHero, installLean, tintHero, PLAYER_SCALE, LEAN } from '../entities/player/model.js';
 import { getLook, HERO_LOOKS } from '../entities/player/gear/looks.js';
 import { HeroAnimator } from '../entities/player/anim.js';
 import { LIGHT, HEAVY } from '../entities/player/combat.js';
@@ -307,8 +307,24 @@ export class RemotePlayers {
 
   update(dt) {
     const now = performance.now() / 1000;
+    // Same camera lean as the local hero (Player._updateLean): remote players are drawn at
+    // PLAYER_SCALE and sheared away from the camera so every player reads the same size.
+    const cam = this.game.camera;
+    let leanK = 0, leanDx = 0, leanDz = -1;
+    if (cam?.matrixWorld) {
+      const e = cam.matrixWorld.elements;
+      const fx = -e[8], fy = -e[9], fz = -e[10];
+      const h = Math.hypot(fx, fz);
+      if (h > 1e-3 && Number.isFinite(fy)) {
+        const a = Math.min(LEAN.max, Math.max(0, LEAN.frac * Math.atan2(-fy, h)));
+        leanK = Math.tan(a);
+        leanDx = fx / h;
+        leanDz = fz / h;
+      }
+    }
     for (const rp of this.map.values()) {
       rp.time += dt;
+      if (rp.lean) { rp.lean.k = leanK; rp.lean.dx = leanDx; rp.lean.dz = leanDz; }
       rp.stateT += dt;
       rp.animT += dt;
       if (rp.hitT > 0) rp.hitT = Math.max(0, rp.hitT - dt);
@@ -434,6 +450,7 @@ export class RemotePlayers {
       speechText: '',
       speechT: 0,
       root: new THREE.Group(),
+      lean: null,
       rig: null,
       anim: null,
       batch: null,
@@ -442,6 +459,7 @@ export class RemotePlayers {
     rp.root.name = `remotePlayer_${rp.id}`;
     rp.root.position.set(rp.x, rp.y, rp.z);
     rp.root.rotation.y = rp.yaw;
+    rp.lean = installLean(rp.root, PLAYER_SCALE);
     rp.actor = makeActorProxy(rp);
     if (this.game.scene) {
       this._rebuildRig(rp);
@@ -465,11 +483,11 @@ export class RemotePlayers {
       restorePartUniforms(U, saved);
     }
     tintHero(rig.materials, look.tint);
-    installLean(rig.root, PLAYER_SCALE);
     markCaster(rig.root);
     while (rp.root.children.length) rp.root.remove(rp.root.children[0]);
     for (const c of [...rig.root.children]) rp.root.add(c);
     rig.root = rp.root;
+    if (!rp.lean) rp.lean = installLean(rp.root, PLAYER_SCALE);
     rp.rig = rig;
     rp.anim = new HeroAnimator(rig, rp.actor, null, { freeHand: true });
     rp.batch = batchRigid(U, rp.root);

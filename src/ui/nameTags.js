@@ -99,7 +99,15 @@ export class NameTags {
       } else {
         rt.speech.classList.remove('on');
       }
-      this._place(rt.tag, num(rp.x), num(rp.y) + (rp.mounted ? 3.55 : 2.25), num(rp.z));
+      const L = rp.lean;
+      const S = L?.scale ?? 1;
+      const top = rp.mounted ? 3.55 : 2.25;
+      let tx = num(rp.x), ty = num(rp.y) + top * S, tz = num(rp.z);
+      if (L) {
+        tx += (L.k || 0) * (L.dx || 0) * top * S;
+        tz += (L.k || 0) * (L.dz || 0) * top * S;
+      }
+      this._place(rt.tag, tx, ty, tz);
     }
     for (const [id, rt] of this.remoteTags) {
       if (!seen.has(id)) {

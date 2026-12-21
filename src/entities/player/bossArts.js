@@ -119,6 +119,13 @@ function bodies(sb) {
       out.push({ x: h.x, y: h.y, z: h.z, r: h.r, boss, h });
     }
   }
+  // PvP: other players are bodies too (the server applies their damage).
+  if (sb.game.mp?.isPvp) {
+    for (const P of sb.game.mp.getPvpTargets()) {
+      if (P.shield) continue;
+      out.push({ x: P.x, y: 1.1, z: P.z, r: P.r ?? 0.78, P });
+    }
+  }
   return out;
 }
 
@@ -126,6 +133,10 @@ function bodies(sb) {
 function hurt(sb, e, def, cx, cz, dmg = def.damage) {
   const reach = Math.max(0.01, def.radius ?? def.width ?? 1);
   const k = def.falloff ? 1 - def.falloff * clamp(Math.hypot(e.x - cx, e.z - cz) / reach, 0, 1) : 1;
+  if (e.P) {
+    sb.game.mp.reportPvpHit(e.P.id, dmg * k, def.id, { x: e.P.x, y: 1.1, z: e.P.z });
+    return dmg * k;
+  }
   if (e.T) {
     sb._damage(e.T, dmg * k, e.x, e.z, def.id);
     if (def.knock) e.T.leanV += def.knock;
@@ -139,7 +150,7 @@ function hurt(sb, e, def, cx, cz, dmg = def.damage) {
 function circle(sb, def, x, z, r, hit = null) {
   let n = 0;
   for (const e of bodies(sb)) {
-    const key = e.T ?? e.h;
+    const key = e.T ?? e.h ?? (e.P ? `P:${e.P.id}` : null);
     if (hit?.has(key)) continue;
     if (Math.hypot(e.x - x, e.z - z) > r + e.r) continue;
     if (hit) hit.add(key);
@@ -175,7 +186,7 @@ function line(sb, def, sx, sz, ex, ez, w, hit = null) {
   const dx = ex - sx, dz = ez - sz, l2 = dx * dx + dz * dz;
   let n = 0;
   for (const e of bodies(sb)) {
-    const key = e.T ?? e.h;
+    const key = e.T ?? e.h ?? (e.P ? `P:${e.P.id}` : null);
     if (hit?.has(key)) continue;
     const u = l2 > 1e-8 ? clamp(((e.x - sx) * dx + (e.z - sz) * dz) / l2, 0, 1) : 0;
     const cx = sx + dx * u, cz = sz + dz * u;
@@ -215,6 +226,10 @@ function stroke(sb, ax, ay, az, bx, by, bz, kind, hot = 1.2, step = 0.42) {
 /** An art's release (spellbook `fire`). */
 export function fireArt(sb, def) {
   const p = sb.player.position, yaw = sb.player.yaw;
+  sb.game.mp?.onLocalSpellCast?.(def.id, {
+    ox: p.x, oy: 1.2, oz: p.z,
+    dx: Math.sin(yaw), dz: Math.cos(yaw), yaw,
+  });
   switch (def.kind) {
     case 'crescent': castCrescent(sb, def); break;
     case 'ring': castRing(sb, def); break;
@@ -499,7 +514,7 @@ function stepWave(sb, a, dt) {
     return;
   }
   for (const e of bodies(sb)) {
-    const key = e.T ?? e.h;
+    const key = e.T ?? e.h ?? (e.P ? `P:${e.P.id}` : null);
     if (a.hit.has(key)) continue;
     const d = Math.hypot(e.x - a.x, e.z - a.z);
     if (d + e.r < prev || d - e.r > a.r) continue;

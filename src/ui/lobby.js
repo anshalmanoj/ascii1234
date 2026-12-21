@@ -204,6 +204,12 @@ export class LobbyUi {
     this.errEl = el('div', 'ab-mp-err', '', this.panel);
 
     const foot = el('div', 'ab-mp-foot', null, this.panel);
+    const quickBtn = button(foot, 'ab-mp-btn accent', () => {
+      this._flushNameInput();
+      this._setError('');
+      this.mp?.joinRoom?.('MAIN');
+    });
+    quickBtn.textContent = 'QUICK JOIN PUBLIC';
     const srvToggle = button(foot, 'ab-mp-srv-toggle', () => {
       this.serverOpen = !this.serverOpen;
       this.serverRow.classList.toggle('on', this.serverOpen);
@@ -502,7 +508,7 @@ export class LobbyUi {
     const list = el('div', 'ab-mp-room-list', null, this.bodyEl);
     const rooms = this.mp?.publicRooms ?? [];
     if (!rooms.length) {
-      el('div', 'ab-mp-empty', 'No public realms open yet. Create one to begin.', list);
+      el('div', 'ab-mp-empty', 'No public realms open yet. Join the public server or create one.', list);
       return;
     }
     for (const r of rooms) {

@@ -506,7 +506,6 @@ export class Multiplayer {
           const sp = CONFIG.world.playerSpawn;
           const off = (Math.random() - 0.5) * 14;
           pl.respawn(sp.x + off, sp.z + off * 0.5);
-          pl.alive = true;
         }
         this.game.hud?.log?.('Returned to the realm.', 'system');
       } else {

@@ -100,6 +100,32 @@ test('RoomManager handles create, join, password, host handoff, and PvP combat',
   assert.equal(left.newHostId, 'g1');
 });
 
+test('public MAIN realm auto-provisions, starts immediately, survives empty and accepts boss-art PvP', () => {
+  const rm = new RoomManager();
+  const a = rm.joinRoom({ id: 'm1', name: 'Miner', charClass: 'wizard' }, 'main');
+  assert.equal(a.error, undefined);
+  assert.equal(a.room.code, 'MAIN');
+  assert.equal(a.room.started, true);
+  assert.equal(a.room.mode, 'pvp');
+  assert.equal(a.member.isHost, true);
+  const b = rm.joinRoom({ id: 'm2', name: 'Crafter', charClass: 'knight' }, 'MAIN');
+  assert.equal(b.member.isHost, false);
+  assert.equal(b.member.ready, true);
+  rm.leaveRoom('m1');
+  assert.equal(rm.getRoom('MAIN').hostId, 'm2');
+  rm.leaveRoom('m2');
+  assert.ok(rm.getRoom('MAIN'), 'the public world stays open when empty');
+  assert.equal(rm.getRoom('MAIN').hostId, null);
+
+  const rm2 = new RoomManager();
+  const { room } = rm2.createRoom({ id: 'h', name: 'Host', charClass: 'wizard' }, { mode: 'pvp' });
+  room.started = true;
+  const joined = rm2.joinRoom({ id: 'g', name: 'Guest', charClass: 'knight' }, room.code);
+  joined.member.shieldUntil = 0;
+  const artHit = rm2.applyPvpHit(room, 'h', 'g', 32, 'heavenFall', { x: 0, y: 1, z: 6 });
+  assert.equal(artHit.damage, 32);
+});
+
 function connectWs(url) {
   const msgs = [];
   const waiters = [];

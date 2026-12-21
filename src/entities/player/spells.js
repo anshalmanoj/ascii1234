@@ -1609,6 +1609,14 @@ Spellbook.prototype.playRemoteSpell = function (ev) {
   const def = this.def(id);
   if (!def) return;
 
+  if (ARTS[id]) {
+    const kind = def.school === 'starless' ? 'void' : 'steel';
+    this._ring(ox, oz, Math.min(3.5, def.radius ?? def.width ?? 1.4), kind, 1.2, 24);
+    this._spark(ox, 1.2, oz, 10, kind === 'void' ? [1.2, 1.1, 2.5] : [1.4, 1.5, 2.2]);
+    this._light(ox, 1.2, oz, kind === 'void' ? [0.7, 0.6, 1.6] : [1.5, 1.4, 1.9], 2.6, 6, 0.3);
+    return;
+  }
+
   if (id === 'wandBolt' || id === 'wandShards' || id === 'wandPulse' || id === 'bolt') {
     const n = def.count ?? 1;
     const spread = def.spread ?? 0;

@@ -9,6 +9,8 @@ export const VALID_CLASSES = new Set(['wizard', 'witch', 'knight', 'grim']);
 export const DEFAULT_MAX_HP = 100;
 export const RESPAWN_MS = 3000;
 export const SPAWN_SHIELD_MS = 1800;
+export const SERVER_ROOM_CODE = 'MAIN';
+export const SERVER_ROOM_LEVEL = 'i++';
 
 const SPELL_DMG_CAP = Object.freeze({
   melee: 48,
@@ -27,6 +29,19 @@ const SPELL_DMG_CAP = Object.freeze({
   grim: 42,
   avada: 85,
   lumos: 12,
+  // the twelve boss arts (bossArts.js), usable in PvP too
+  ashCrescent: 20,
+  lotusSweep: 30,
+  piercingAsh: 36,
+  heavenFall: 38,
+  blackTide: 44,
+  threeTolls: 22,
+  voidBolt: 30,
+  voidPull: 14,
+  forcePush: 18,
+  wheelingBlade: 32,
+  starlessSky: 24,
+  starlessNight: 28,
 });
 
 export function sanitizeName(raw, fallback = 'Wanderer') {
@@ -89,6 +104,31 @@ export class RoomManager {
     return code ? (this.rooms.get(code) ?? null) : null;
   }
 
+  /** The always-open public world (like a Minecraft server): one shared realm anyone can join. */
+  ensureServerRoom() {
+    let room = this.rooms.get(SERVER_ROOM_CODE);
+    if (room) return room;
+    room = {
+      code: SERVER_ROOM_CODE,
+      level: SERVER_ROOM_LEVEL,
+      mode: 'pvp',
+      maxPlayers: 8,
+      isPublic: true,
+      passSalt: null,
+      passHash: null,
+      hostId: null,
+      started: true,
+      createdAt: Date.now(),
+      worldClock: { phase: 0.04, updatedAt: Date.now() },
+      members: new Map(),
+      nextMsgId: 1,
+      owlPending: new Map(),
+      isServerRoom: true,
+    };
+    this.rooms.set(SERVER_ROOM_CODE, room);
+    return room;
+  }
+
   createRoom(hostPlayer, opts = {}) {
     this.leaveRoom(hostPlayer.id);
     const code = generateCode(this.rooms);
@@ -123,7 +163,8 @@ export class RoomManager {
 
   joinRoom(player, codeRaw, password = '') {
     const code = sanitizeCode(codeRaw);
-    const room = this.rooms.get(code);
+    let room = this.rooms.get(code);
+    if (!room && code === SERVER_ROOM_CODE) room = this.ensureServerRoom();
     if (!room) return { error: 'Realm not found.' };
     if (room.members.has(player.id)) return { room, member: room.members.get(player.id), already: true };
     if (room.members.size >= room.maxPlayers) return { error: 'Realm is full.' };
@@ -135,6 +176,11 @@ export class RoomManager {
     if (room.started) {
       member.ready = true;
       member.shieldUntil = Date.now() + SPAWN_SHIELD_MS;
+    }
+    if (!room.hostId || !room.members.has(room.hostId)) {
+      member.isHost = true;
+      member.ready = true;
+      room.hostId = member.id;
     }
     room.members.set(member.id, member);
     this.playerRoom.set(member.id, room.code);
@@ -150,6 +196,11 @@ export class RoomManager {
     const removed = room.members.get(playerId) ?? null;
     room.members.delete(playerId);
     if (room.members.size === 0) {
+      if (room.isServerRoom) {
+        room.hostId = null;
+        room.started = true;
+        return { room, removed, deleted: false, newHostId: null };
+      }
       this.rooms.delete(code);
       return { room, removed, deleted: true, newHostId: null };
     }
@@ -170,7 +221,7 @@ export class RoomManager {
       const host = room.members.get(room.hostId);
       list.push({
         code: room.code,
-        hostName: host?.name ?? 'Host',
+        hostName: host?.name ?? (room.isServerRoom ? 'Public Server' : 'Host'),
         level: room.level,
         mode: room.mode,
         count: room.members.size,

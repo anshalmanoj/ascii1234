@@ -28,7 +28,8 @@ const sockets = new Map(); // playerId -> ws
 const VALID_ANIMS = new Set([
   'idle', 'walk', 'run', 'sprint', 'roll', 'attack', 'heavy', 'charge',
   'cast', 'block', 'hit', 'knockdown', 'getup', 'dead', 'ride', 'fly',
-  'heal', 'flurry', 'plunge',
+  'heal', 'flurry', 'plunge', 'parry', 'stagger', 'guardBreak', 'bounce',
+  'ghostep', 'lock', 'mikiri',
 ]);
 
 function send(ws, msg) {
@@ -418,6 +419,7 @@ export function getMultiplayerStats() {
 }
 
 export function attachMultiplayerServer(server, { path: wsPath = undefined } = {}) {
+  rooms.ensureServerRoom();
   const wss = new WebSocketServer({
     server,
     path: wsPath,
